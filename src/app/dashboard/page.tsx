@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { getBillingState } from "@/lib/billing";
-import { getPlan, planIncludes } from "@/lib/plans";
+import { formatCheckInterval, getPlan, planIncludes } from "@/lib/plans";
 import { SAMPLE_MONITORS } from "@/lib/sample-data";
-import { Badge, ButtonLink, Card } from "@/components/ui";
+import { DayStrip } from "@/components/day-strip";
+import { Badge, ButtonLink } from "@/components/ui";
 import { ResponseChart } from "@/components/response-chart";
 import { PageSkeleton } from "@/components/skeleton";
 
@@ -19,119 +21,121 @@ export default function DashboardPage() {
 }
 
 async function Overview() {
-  const [user, billing] = await Promise.all([requireUser(), getBillingState()]);
+  const [, billing] = await Promise.all([requireUser(), getBillingState()]);
   const plan = getPlan(billing.plan);
   const visible = SAMPLE_MONITORS.slice(0, plan.limits.monitors);
   const hidden = SAMPLE_MONITORS.length - visible.length;
+  const down = visible.filter((m) => m.status === "down");
   const hasInsights = planIncludes(billing.plan, "pro");
   const used = visible.length;
   const usedPct = Math.min(100, Math.round((used / plan.limits.monitors) * 100));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Welcome back, {user.name.split(" ")[0]}</h1>
-        <p className="mt-1 text-sm text-muted">Monitor data on this page is sample data.</p>
+        <h1 className="text-4xl font-bold sm:text-5xl">
+          {down.length === 0
+            ? `All ${used} monitors are up`
+            : `${down.map((m) => m.name).join(", ")} ${down.length === 1 ? "is" : "are"} down`}
+        </h1>
+        <p className="mt-2 text-muted">These monitors show sample data.</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <h2 className="text-sm text-muted">Plan</h2>
-          <p className="mt-2 flex items-center gap-2 text-2xl font-semibold" data-testid="current-plan">
-            {plan.name}
+      <dl className="grid gap-x-8 gap-y-6 rounded-3xl bg-surface-2 p-6 sm:grid-cols-3 sm:p-8">
+        <div>
+          <dt className="text-sm text-muted">Plan</dt>
+          <dd className="mt-1 flex flex-wrap items-center gap-x-3 font-display text-2xl font-bold">
+            <span data-testid="current-plan">{plan.name}</span>
             {billing.status === "canceling" ? <Badge tone="danger">Canceling</Badge> : null}
             {billing.status === "past_due" ? <Badge tone="danger">Payment due</Badge> : null}
-          </p>
-          <ButtonLink href="/dashboard/billing" variant="ghost" className="-ml-4 mt-2">
-            {billing.plan === "free" ? "Upgrade" : "Manage billing"}
-          </ButtonLink>
-        </Card>
-        <Card>
-          <h2 id="usage-label" className="text-sm text-muted">Monitors used</h2>
-          <p className="mt-2 text-2xl font-semibold">
-            {used} <span className="text-base font-normal text-muted">of {plan.limits.monitors}</span>
-          </p>
-          <div
-            role="progressbar"
-            aria-labelledby="usage-label"
-            aria-valuemin={0}
-            aria-valuemax={plan.limits.monitors}
-            aria-valuenow={used}
-            className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2"
-          >
-            <div className={`h-full rounded-full ${usedPct >= 100 ? "bg-danger" : "bg-accent"}`} style={{ width: `${usedPct}%` }} />
-          </div>
-        </Card>
-        <Card>
-          <h2 className="text-sm text-muted">Check interval</h2>
-          <p className="mt-2 text-2xl font-semibold">
-            {plan.limits.checkIntervalSeconds >= 60
-              ? `${plan.limits.checkIntervalSeconds / 60} min`
-              : `${plan.limits.checkIntervalSeconds} sec`}
-          </p>
-          <p className="mt-2 text-sm text-muted">{plan.limits.statusPages} status page{plan.limits.statusPages === 1 ? "" : "s"}</p>
-        </Card>
-      </div>
+            <Link
+              href="/dashboard/billing"
+              className="py-1 font-sans text-sm font-semibold underline underline-offset-4"
+            >
+              {billing.plan === "free" ? "Compare plans" : "Manage billing"}
+            </Link>
+          </dd>
+        </div>
+        <div>
+          <dt id="usage-label" className="text-sm text-muted">Monitors used</dt>
+          <dd className="mt-1">
+            <span className="font-display text-2xl font-bold">
+              {used} of {plan.limits.monitors}
+            </span>
+            <div
+              role="progressbar"
+              aria-labelledby="usage-label"
+              aria-valuemin={0}
+              aria-valuemax={plan.limits.monitors}
+              aria-valuenow={used}
+              className="mt-2 h-2 max-w-48 overflow-hidden rounded-full bg-bg"
+            >
+              <div className="h-full rounded-full bg-day-up" style={{ width: `${usedPct}%` }} />
+            </div>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted">Checked every</dt>
+          <dd className="mt-1 font-display text-2xl font-bold">{formatCheckInterval(plan.limits.checkIntervalSeconds)}</dd>
+        </div>
+      </dl>
 
-      <Card padded={false}>
-        <div className="flex items-center justify-between p-6 pb-4">
-          <h2 className="font-semibold">Monitors</h2>
+      <section aria-labelledby="monitors-title">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h2 id="monitors-title" className="text-2xl font-bold">
+            Last 30 days
+          </h2>
           {hidden > 0 ? (
-            <ButtonLink href="/dashboard/billing" variant="secondary">
-              Upgrade to add more
-            </ButtonLink>
+            <p className="text-sm text-muted">
+              You&apos;re using all {plan.limits.monitors} monitors on the {plan.name} plan.
+            </p>
           ) : null}
         </div>
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Monitors table">
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Your monitors and their current status</caption>
-            <thead className="border-y border-border bg-surface-2/60 text-xs uppercase tracking-wide text-muted">
-              <tr>
-                <th scope="col" className="px-6 py-3 font-medium">Name</th>
-                <th scope="col" className="px-6 py-3 font-medium">Status</th>
-                <th scope="col" className="px-6 py-3 font-medium">Uptime (30 d)</th>
-                <th scope="col" className="px-6 py-3 font-medium">Response</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {visible.map((m) => (
-                <tr key={m.name}>
-                  <th scope="row" className="px-6 py-4 font-medium">
-                    {m.name}
-                    <span className="block font-mono text-xs font-normal text-muted">{m.url}</span>
-                  </th>
-                  <td className="px-6 py-4">
-                    {m.status === "up" ? <Badge tone="ok">Up</Badge> : <Badge tone="danger">Down</Badge>}
-                  </td>
-                  <td className="px-6 py-4 font-mono">{m.uptime}%</td>
-                  <td className="px-6 py-4 font-mono">{m.status === "up" ? `${m.responseMs} ms` : "n/a"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+        <ul className="divide-y divide-border border-y border-border">
+          {visible.map((m) => (
+            <li
+              key={m.name}
+              className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 py-5 md:grid-cols-[13rem_1fr_11rem]"
+            >
+              <div className="min-w-0">
+                <h3 className="font-semibold">{m.name}</h3>
+                <p className="truncate text-sm text-muted">{m.url.replace("https://", "")}</p>
+              </div>
+              <div className="order-last col-span-2 md:order-none md:col-span-1">
+                <DayStrip downMinutes={m.downMinutes} />
+              </div>
+              <div className="text-right tabular-nums">
+                <p className={`font-semibold ${m.status === "down" ? "text-danger" : ""}`}>
+                  {m.status === "up" ? `Up, ${m.responseMs} ms` : "Down, no answer"}
+                </p>
+                <p className="text-sm text-muted">{m.uptime}% uptime</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <Card>
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold">Response-time insights</h2>
-          <Badge tone="accent">Pro</Badge>
-        </div>
+      <section aria-labelledby="insights-title">
+        <h2 id="insights-title" className="mb-4 text-2xl font-bold">
+          Response times
+        </h2>
         {hasInsights ? (
-          <div className="mt-4">
-            <ResponseChart values={SAMPLE_MONITORS[1].responseSeries} label="Public API response time" />
-          </div>
+          <ResponseChart values={SAMPLE_MONITORS[1].responseSeries} label="Public API" />
         ) : (
-          <div className="mt-4 rounded-xl border border-dashed border-border p-6 text-center" data-testid="insights-locked">
-            <p className="text-sm text-muted">
-              See which endpoints got slower and when it started. Available on Pro and Team.
+          <div
+            className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-night p-6 text-night-text sm:flex-row sm:items-center sm:p-8"
+            data-testid="insights-locked"
+          >
+            <p className="max-w-md leading-relaxed">
+              On Pro and Team, this shows how fast each endpoint answered over the last 24 hours, so you can see when
+              one gets slower.
             </p>
-            <ButtonLink href="/dashboard/billing" className="mt-4">
-              Unlock insights
+            <ButtonLink href="/dashboard/billing" variant="lamp" className="shrink-0">
+              See what Pro includes
             </ButtonLink>
           </div>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

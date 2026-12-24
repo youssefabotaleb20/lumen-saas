@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { expectNoA11yViolations, expectNoHorizontalScroll } from "./a11y";
 
 test.describe("dashboard", () => {
@@ -13,7 +13,7 @@ test.describe("dashboard", () => {
     await page.getByRole("button", { name: "Continue with the demo account" }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back, Demo");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("All 3 monitors are up");
     await expect(page.getByTestId("current-plan")).toContainText("Free");
     await expect(page.getByTestId("insights-locked")).toBeVisible();
     await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "3");
@@ -25,7 +25,7 @@ test.describe("dashboard", () => {
     await expect(page.getByRole("link", { name: "Billing" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByTestId("billing-plan")).toContainText("Free");
     // No Stripe keys in this run, so upgrades are switched off and say why.
-    await expect(page.getByText("Stripe keys are not set on this deployment")).toBeVisible();
+    await expect(page.getByText("Upgrades are off because")).toBeVisible();
     await expect(page.getByRole("button", { name: "Upgrade to Pro, billed monthly" })).toBeDisabled();
     await expectNoA11yViolations(page);
 
@@ -39,6 +39,24 @@ test.describe("dashboard", () => {
     await page.goto("/dashboard/billing");
     await page.getByRole("button", { name: "Continue with the demo account" }).click();
     await expect(page).toHaveURL(/\/dashboard\/billing$/);
+  });
+
+  test("sign-in keeps the yearly choice made on the pricing page", async ({ page }) => {
+    await page.goto("/pricing");
+    await page.getByText(/Yearly/).click();
+    await page.getByRole("link", { name: "Choose Pro" }).click();
+    await page.getByRole("button", { name: "Continue with the demo account" }).click();
+    await expect(page).toHaveURL(/\/dashboard\/billing\?interval=year$/);
+    // By role, because Next.js keeps the page you came from in the DOM, hidden.
+    await expect(page.getByRole("list", { name: "Plans" }).getByTestId("price-pro")).toHaveText("$10");
+  });
+
+  test("a signed-in visitor skips the sign-in page", async ({ page }) => {
+    await page.goto("/sign-in");
+    await page.getByRole("button", { name: "Continue with the demo account" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goto("/sign-in");
+    await expect(page).toHaveURL(/\/dashboard$/);
   });
 
   test("a forged next parameter cannot redirect off-site", async ({ page }) => {

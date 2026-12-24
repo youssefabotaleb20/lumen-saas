@@ -2,7 +2,7 @@ export const site = {
   name: "Lumen",
   title: "Lumen: uptime monitoring and status pages for small teams",
   description:
-    "Lumen checks your sites and APIs every minute, alerts you the moment something breaks, and gives your users a status page. Start free, upgrade when you grow.",
+    "Lumen checks your sites and APIs as often as every 30 seconds, alerts you when something breaks, and gives your users a status page.",
   url:
     process.env.NEXT_PUBLIC_SITE_URL ??
     (process.env.VERCEL_PROJECT_PRODUCTION_URL

@@ -1,39 +1,34 @@
-/** Small bar chart of response times. Server-rendered SVG, no chart library. */
+/** Response times for the last 24 hours. Plain HTML bars, no chart library. */
 export function ResponseChart({ values, label }: { values: number[]; label: string }) {
   const max = Math.max(...values);
   const min = Math.min(...values);
   const avg = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
-  const width = 100 / values.length;
 
   return (
     <figure>
-      <svg
+      <p className="mb-4 text-sm text-muted">
+        {label}: {avg} ms on average, {max} ms at the slowest.
+      </p>
+      <div
         role="img"
         aria-label={`${label}: average ${avg} ms, fastest ${min} ms, slowest ${max} ms over the last 24 hours.`}
-        viewBox="0 0 100 40"
-        preserveAspectRatio="none"
-        className="h-32 w-full"
+        className="flex h-40 items-end gap-[3px] sm:gap-1.5"
       >
         {values.map((v, i) => {
-          const h = (v / max) * 38;
+          const hoursAgo = values.length - 1 - i;
           return (
-            <rect
+            <span
               key={i}
-              x={i * width + width * 0.15}
-              y={40 - h}
-              width={width * 0.7}
-              height={h}
-              rx="0.6"
-              className="fill-accent"
-              opacity={v === max ? 1 : 0.55}
+              title={`${hoursAgo === 0 ? "This hour" : `${hoursAgo} h ago`}: ${v} ms`}
+              style={{ height: `${(v / max) * 100}%`, "--delay": `${i * 0.02}s` } as React.CSSProperties}
+              className={`bar-in min-w-0 flex-1 rounded-t-md ${v === max ? "bg-day-up" : "bg-day-up/55"}`}
             />
           );
         })}
-      </svg>
-      <figcaption className="mt-3 flex justify-between font-mono text-xs text-muted">
+      </div>
+      <figcaption className="mt-3 flex justify-between text-sm text-muted">
         <span>24 hours ago</span>
-        <span>avg {avg} ms</span>
-        <span>now</span>
+        <span>Now</span>
       </figcaption>
     </figure>
   );

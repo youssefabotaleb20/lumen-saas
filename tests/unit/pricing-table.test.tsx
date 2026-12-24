@@ -32,6 +32,13 @@ describe("PricingTable", () => {
     expect(screen.getByRole("link", { name: "Choose Pro" })).toHaveAttribute("href", "/dashboard/billing");
   });
 
+  it("carries the yearly choice through to billing", async () => {
+    const user = userEvent.setup();
+    render(<PricingTable mode="marketing" />);
+    await user.click(screen.getByRole("radio", { name: /Yearly/ }));
+    expect(screen.getByRole("link", { name: "Choose Pro" })).toHaveAttribute("href", "/dashboard/billing?interval=year");
+  });
+
   it("offers upgrades to a Free user in the dashboard", () => {
     render(<PricingTable mode="billing" currentPlan="free" checkoutAction={vi.fn()} />);
     const plans = screen.getByRole("list", { name: "Plans" });

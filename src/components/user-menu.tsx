@@ -10,7 +10,7 @@ export async function UserMenu() {
       {user.avatarUrl ? (
         <Image src={user.avatarUrl} alt="" width={32} height={32} className="rounded-full" />
       ) : (
-        <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-strong">
+        <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-lamp text-sm font-bold text-on-lamp">
           {user.name.charAt(0).toUpperCase()}
         </span>
       )}
