@@ -68,6 +68,10 @@ export function isPaidPlanId(value: unknown): value is PaidPlanId {
   return typeof value === "string" && (PAID_PLAN_IDS as readonly string[]).includes(value);
 }
 
+export function isPlanId(value: unknown): value is PlanId {
+  return value === "free" || isPaidPlanId(value);
+}
+
 export function isBillingInterval(value: unknown): value is BillingInterval {
   return value === "month" || value === "year";
 }

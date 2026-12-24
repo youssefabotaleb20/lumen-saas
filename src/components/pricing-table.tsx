@@ -20,7 +20,8 @@ type Props = {
   mode: "marketing" | "billing";
   currentPlan?: PlanId;
   checkoutAction?: (formData: FormData) => Promise<void>;
-  billingEnabled?: boolean;
+  /** Set when billing is off: plan buttons switch the preview instead of opening Checkout. */
+  previewAction?: (formData: FormData) => Promise<void>;
   headingLevel?: "h2" | "h3";
   defaultInterval?: BillingInterval;
 };
@@ -29,7 +30,7 @@ export function PricingTable({
   mode,
   currentPlan = "free",
   checkoutAction,
-  billingEnabled = true,
+  previewAction,
   headingLevel = "h3",
   defaultInterval = "month",
 }: Props) {
@@ -78,7 +79,7 @@ export function PricingTable({
             <li key={plan.id} className={`flex flex-col p-6 sm:p-8 ${night ? "bg-night text-night-text" : ""}`}>
               <div className="flex min-h-7 items-center justify-between gap-2">
                 <Heading className="font-display text-2xl font-bold">{plan.name}</Heading>
-                {isCurrent ? <Badge tone="accent">Current plan</Badge> : null}
+                {isCurrent ? <Badge tone="accent">{previewAction && plan.id !== "free" ? "Preview" : "Current plan"}</Badge> : null}
               </div>
               <p className={`mt-1 text-sm ${quiet}`}>{plan.tagline}</p>
               <CheckLamps perHour={3600 / plan.limits.checkIntervalSeconds} night={night} />
@@ -111,7 +112,7 @@ export function PricingTable({
                   interval={interval}
                   currentPlan={currentPlan}
                   checkoutAction={checkoutAction}
-                  billingEnabled={billingEnabled}
+                  previewAction={previewAction}
                   highlighted={night}
                 />
               </div>
@@ -146,7 +147,7 @@ function PlanAction({
   interval,
   currentPlan,
   checkoutAction,
-  billingEnabled,
+  previewAction,
   highlighted,
 }: {
   mode: Props["mode"];
@@ -155,7 +156,7 @@ function PlanAction({
   interval: BillingInterval;
   currentPlan: PlanId;
   checkoutAction?: Props["checkoutAction"];
-  billingEnabled: boolean;
+  previewAction?: Props["previewAction"];
   highlighted: boolean;
 }) {
   const variant = highlighted ? "lamp" : "outline";
@@ -170,8 +171,18 @@ function PlanAction({
   if (planId === currentPlan) {
     return (
       <button type="button" disabled className={buttonClass("outline", "w-full")}>
-        Your current plan
+        {previewAction && planId !== "free" ? "Previewing now" : "Your current plan"}
       </button>
+    );
+  }
+  if (previewAction) {
+    return (
+      <form action={previewAction} className="w-full">
+        <input type="hidden" name="plan" value={planId} />
+        <SubmitButton variant={variant} className="w-full" pendingText="Switching…">
+          {planId === "free" ? "Go back to Free" : `Preview ${planName}`}
+        </SubmitButton>
+      </form>
     );
   }
   if (planId === "free") {
@@ -185,7 +196,6 @@ function PlanAction({
       <input type="hidden" name="plan" value={planId} />
       <input type="hidden" name="interval" value={interval} />
       <SubmitButton
-        disabled={!billingEnabled}
         variant={variant}
         className="w-full"
         pendingText="Opening checkout…"

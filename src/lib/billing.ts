@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { features } from "./env";
 import { getStripe } from "./stripe";
 import { getSession } from "./session";
 import { FREE_STATE, toBillingState, type BillingState, type SubscriptionLike } from "./subscription";
@@ -37,6 +38,11 @@ async function getBillingStateForCustomer(customerId: string): Promise<BillingSt
 }
 
 export async function getBillingState(): Promise<BillingState> {
+  // Without Stripe nobody can pay, so visitors can preview the paid plans instead.
+  if (!features.billing) {
+    const { previewPlan } = await getSession();
+    return { ...FREE_STATE, plan: previewPlan ?? "free" };
+  }
   const customerId = await findCustomerId();
   if (!customerId) return FREE_STATE;
   return getBillingStateForCustomer(customerId);

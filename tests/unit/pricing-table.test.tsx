@@ -53,8 +53,11 @@ describe("PricingTable", () => {
     expect(screen.getAllByText("Switch plans from Manage billing.")).toHaveLength(1);
   });
 
-  it("disables upgrades when billing is not configured", () => {
-    render(<PricingTable mode="billing" currentPlan="free" checkoutAction={vi.fn()} billingEnabled={false} />);
-    expect(screen.getByRole("button", { name: "Upgrade to Pro, billed monthly" })).toBeDisabled();
+  it("offers previews instead of upgrades when billing is off", () => {
+    render(<PricingTable mode="billing" currentPlan="pro" checkoutAction={vi.fn()} previewAction={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Upgrade to/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previewing now" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Preview Team" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Go back to Free" })).toBeEnabled();
   });
 });
