@@ -7,7 +7,7 @@ import { features } from "@/lib/env";
 import { getPlan } from "@/lib/plans";
 import { PricingTable } from "@/components/pricing-table";
 import { SubmitButton } from "@/components/submit-button";
-import { Badge, Card } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { PageSkeleton } from "@/components/skeleton";
 
 export const metadata: Metadata = { title: "Billing" };
@@ -16,8 +16,8 @@ const NOTICES: Record<string, { tone: "ok" | "danger" | "neutral"; text: string 
   "checkout=success": { tone: "ok", text: "Payment received. Your new plan is active." },
   "checkout=pending": { tone: "neutral", text: "Stripe is still confirming your payment. This page updates once it does." },
   "checkout=canceled": { tone: "neutral", text: "Checkout canceled. You have not been charged." },
-  "error=billing-disabled": { tone: "danger", text: "Billing is not set up on this deployment yet." },
-  "error=price-missing": { tone: "danger", text: "That plan is not set up in Stripe yet. Run the Stripe setup script." },
+  "error=billing-disabled": { tone: "danger", text: "Upgrades are off because this demo is not connected to Stripe." },
+  "error=price-missing": { tone: "danger", text: "That plan is not available yet. Your plan has not changed." },
   "error=invalid-plan": { tone: "danger", text: "That plan does not exist." },
   "error=no-customer": { tone: "danger", text: "You do not have a billing account yet. Pick a plan first." },
   "error=checkout-failed": { tone: "danger", text: "Stripe could not start checkout. Please try again." },
@@ -25,12 +25,14 @@ const NOTICES: Record<string, { tone: "ok" | "danger" | "neutral"; text: string 
 
 export default function BillingPage({ searchParams }: PageProps<"/dashboard/billing">) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Billing</h1>
-        <p className="mt-1 text-sm text-muted">
-          Test mode: pay with card 4242 4242 4242 4242, any future date and any CVC.
-        </p>
+        <h1 className="text-4xl font-bold sm:text-5xl">Billing</h1>
+        {features.billing ? (
+          <p className="mt-2 text-muted">
+            Test mode: pay with card 4242 4242 4242 4242, any future date and any CVC.
+          </p>
+        ) : null}
       </div>
       <Suspense fallback={<PageSkeleton label="Loading billing" />}>
         <Billing searchParams={searchParams} />
@@ -56,29 +58,29 @@ async function Billing({ searchParams }: Pick<PageProps<"/dashboard/billing">, "
     ? new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(billing.periodEnd * 1000))
     : null;
 
-  const toneClass = { ok: "bg-ok-soft text-ok", danger: "bg-danger-soft text-danger", neutral: "bg-surface-2 text-text" };
+  const toneClass = { ok: "bg-accent-soft text-text", danger: "bg-danger-soft text-danger", neutral: "bg-surface-2 text-text" };
 
   return (
     <>
       {notice ? (
-        <p role={notice.tone === "danger" ? "alert" : "status"} className={`rounded-lg px-4 py-3 text-sm ${toneClass[notice.tone]}`}>
+        <p role={notice.tone === "danger" ? "alert" : "status"} className={`rounded-2xl px-5 py-4 ${toneClass[notice.tone]}`}>
           {notice.text}
         </p>
       ) : null}
       {!features.billing ? (
-        <p role="status" className="rounded-lg bg-surface-2 px-4 py-3 text-sm">
-          Stripe keys are not set on this deployment, so upgrades are turned off. See the README to add them.
+        <p role="status" className="rounded-2xl bg-accent-soft px-5 py-4">
+          Upgrades are off because this demo isn&apos;t connected to Stripe. You can still compare the plans.
         </p>
       ) : null}
 
-      <Card>
+      <section aria-labelledby="current-title" className="rounded-3xl bg-surface-2 p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-sm text-muted">Current plan</h2>
-            <p className="mt-1 flex items-center gap-2 text-2xl font-semibold" data-testid="billing-plan">
+            <h2 id="current-title" className="font-sans text-sm text-muted">Current plan</h2>
+            <p className="mt-1 flex flex-wrap items-center gap-2 font-display text-3xl font-bold" data-testid="billing-plan">
               {plan.name}
               {billing.interval ? (
-                <span className="text-base font-normal text-muted">
+                <span className="font-sans text-base font-normal text-muted">
                   billed {billing.interval === "month" ? "monthly" : "yearly"}
                 </span>
               ) : null}
@@ -91,7 +93,7 @@ async function Billing({ searchParams }: Pick<PageProps<"/dashboard/billing">, "
                 {billing.status === "canceling" ? `Access ends on ${periodEnd}.` : `Renews on ${periodEnd}.`}
               </p>
             ) : (
-              <p className="mt-1 text-sm text-muted">Free forever. Upgrade any time.</p>
+              <p className="mt-1 text-sm text-muted">No card on file, nothing to pay.</p>
             )}
           </div>
           {customerId && features.billing ? (
@@ -102,10 +104,10 @@ async function Billing({ searchParams }: Pick<PageProps<"/dashboard/billing">, "
             </form>
           ) : null}
         </div>
-      </Card>
+      </section>
 
       <section aria-labelledby="plans-title">
-        <h2 id="plans-title" className="mb-4 text-lg font-semibold">
+        <h2 id="plans-title" className="mb-4 text-2xl font-bold">
           Plans
         </h2>
         <PricingTable
@@ -113,6 +115,7 @@ async function Billing({ searchParams }: Pick<PageProps<"/dashboard/billing">, "
           currentPlan={billing.plan}
           checkoutAction={startCheckout}
           billingEnabled={features.billing}
+          defaultInterval={params.interval === "year" ? "year" : "month"}
         />
       </section>
     </>

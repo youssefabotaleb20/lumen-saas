@@ -10,25 +10,31 @@ const LINKS = [
 
 export function DashboardNav() {
   const pathname = usePathname();
+  const active = LINKS.findIndex((link) => link.href === pathname);
   return (
     <nav aria-label="Dashboard">
-      <ul className="flex gap-1 md:flex-col">
-        {LINKS.map((link) => {
-          const active = pathname === link.href;
-          return (
-            <li key={link.href}>
-              <Link
-                href={link.href}
-                aria-current={active ? "page" : undefined}
-                className={`block rounded-lg px-3 py-2 text-sm font-medium ${
-                  active ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
-                }`}
-              >
-                {link.label}
-              </Link>
-            </li>
-          );
-        })}
+      <ul className="relative grid w-fit grid-cols-2 rounded-full bg-night-2 text-night-text">
+        {/* The lit pill slides to the page you're on. */}
+        {active >= 0 ? (
+          <li
+            aria-hidden="true"
+            className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-lamp transition-transform duration-300 ease-out-soft"
+            style={{ transform: `translateX(${active * 100}%)` }}
+          />
+        ) : null}
+        {LINKS.map((link, i) => (
+          <li key={link.href} className="relative">
+            <Link
+              href={link.href}
+              aria-current={i === active ? "page" : undefined}
+              className={`flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition-colors duration-300 ${
+                i === active ? "text-on-lamp" : "hover:text-lamp"
+              }`}
+            >
+              {link.label}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );

@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { getIronSession, type SessionOptions } from "iron-session";
 
 export type SessionUser = {
@@ -43,5 +44,7 @@ export function sessionOptions(): SessionOptions {
 
 /** Read-write session. Saving only works in Route Handlers and Server Actions. */
 export async function getSession() {
+  // Checking the cookie's expiry reads the clock, which Next.js only allows at request time.
+  await connection();
   return getIronSession<SessionData>(await cookies(), sessionOptions());
 }

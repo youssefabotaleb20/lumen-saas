@@ -2,7 +2,7 @@
 
 import { useFormStatus } from "react-dom";
 import type { ComponentProps } from "react";
-import { buttonClass } from "./ui";
+import { buttonClass, type ButtonVariant } from "./ui";
 
 export function SubmitButton({
   children,
@@ -11,7 +11,7 @@ export function SubmitButton({
   className = "",
   disabled,
   ...props
-}: ComponentProps<"button"> & { pendingText: string; variant?: "primary" | "secondary" | "ghost" }) {
+}: ComponentProps<"button"> & { pendingText: string; variant?: ButtonVariant }) {
   const { pending } = useFormStatus();
   return (
     <button

@@ -21,19 +21,18 @@ export const PLANS: readonly Plan[] = [
   {
     id: "free",
     name: "Free",
-    tagline: "For side projects and trying things out.",
+    tagline: "For side projects.",
     price: { month: 0, year: 0 },
-    features: ["3 monitors", "5-minute checks", "Email alerts", "7 days of history"],
+    features: ["3 monitors", "Email alerts", "7 days of history"],
     limits: { monitors: 3, checkIntervalSeconds: 300, statusPages: 0, teamSeats: 1 },
   },
   {
     id: "pro",
     name: "Pro",
-    tagline: "For freelancers and growing products.",
+    tagline: "For freelancers and small products.",
     price: { month: 12, year: 120 },
     features: [
       "50 monitors",
-      "1-minute checks",
       "Public status page",
       "Response-time insights",
       "90 days of history",
@@ -44,11 +43,10 @@ export const PLANS: readonly Plan[] = [
   {
     id: "team",
     name: "Team",
-    tagline: "For teams who share on-call.",
+    tagline: "For teams that share on-call.",
     price: { month: 29, year: 290 },
     features: [
       "200 monitors",
-      "30-second checks",
       "5 status pages",
       "Up to 10 teammates",
       "1 year of history",
@@ -102,6 +100,12 @@ export function yearlySavingsPercent(plan: Plan): number {
   if (plan.price.month === 0) return 0;
   const full = plan.price.month * 12;
   return Math.round(((full - plan.price.year) / full) * 100);
+}
+
+/** Reads after "every": "30 seconds", "minute", "5 minutes". */
+export function formatCheckInterval(seconds: number): string {
+  if (seconds < 60) return `${seconds} seconds`;
+  return seconds === 60 ? "minute" : `${seconds / 60} minutes`;
 }
 
 export function formatPrice(amount: number): string {

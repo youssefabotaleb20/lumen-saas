@@ -13,7 +13,7 @@ This document explains how Lumen works under the hood and why it's built the way
 
 There is no database. Monitor data on the dashboard is sample data from `src/lib/sample-data.ts`.
 
-Both Stripe and GitHub are switched on by environment variables (`src/lib/env.ts`). With none set, the app runs with billing and GitHub sign-in shown as "not configured", which is how the live demo runs today.
+Both Stripe and GitHub are switched on by environment variables (`src/lib/env.ts`). With none set, the app runs with upgrades switched off and only the demo account offered, which is how the live demo runs today.
 
 ## A request, end to end
 
@@ -51,9 +51,19 @@ The checkout return route and the webhook both expire the same cache tag. Whiche
 
 `cacheComponents` and Partial Prerendering are on. Marketing pages are fully static. Dashboard pages send a static shell at once and stream the signed-in parts inside `<Suspense>` boundaries. Billing state is cached per customer with `"use cache"`, `cacheTag("billing:<customer>")` and `cacheLife("minutes")`, so a dashboard visit usually doesn't call Stripe at all.
 
+### Design and motion
+
+Lumen's visual idea is that a site that's up is a light that's on. Lamp yellow always means up and coral always means down. The colours are CSS variables in `src/app/globals.css`, with a dark set for `prefers-color-scheme: dark`.
+
+- `lamp-board.tsx` draws the landing page's sample day on one `<canvas>`: a row per hour, a lamp per minute. It starts when it's on screen and the portfolio notice is closed.
+- `in-view.tsx` plays the feature demos' CSS animations once, when they scroll into view.
+- `portfolio-notice.tsx` shows the portfolio notice once per browser session (`sessionStorage`) and the permanent credit in both footers.
+
+With reduced motion on, everything appears in its finished state. The finished state is also what shows without JavaScript, apart from the lamp board's canvas.
+
 ### Auth checks
 
-1. `src/proxy.ts` runs before `/dashboard/*`. If there's no session cookie, it redirects to `/sign-in?next=...`. It doesn't decrypt anything; it's only a fast first check.
+1. `src/proxy.ts` runs before `/dashboard/*`. If there's no session cookie, it redirects to `/sign-in?next=...`, keeping the query string so a yearly choice from the pricing page survives sign-in. It doesn't decrypt anything; it's only a fast first check.
 2. Every protected page and Server Action calls `requireUser()` (`src/lib/auth.ts`), which decrypts the cookie and redirects if there's no user. That's the real check.
 
 ## Data model
@@ -74,7 +84,7 @@ There are no tables. The data lives in two places:
 - **Sessions** are iron-session cookies: encrypted and signed, `httpOnly`, `sameSite=lax`, `secure` in production. The app refuses to start in production without a `SESSION_PASSWORD` of at least 32 characters.
 - **Authorization is checked in the data layer.** The proxy redirect is a convenience; `requireUser()` runs in every protected page and action.
 - **OAuth** uses a random `state` stored in a short-lived cookie scoped to `/api/auth/github`, and the callback rejects a mismatch.
-- **Open redirects:** `?next=` only accepts same-site paths (`safeNextPath`), so `//evil.com` or `/\evil.com` fall back to `/dashboard`.
+- **Open redirects:** `?next=` only accepts same-site paths (`safeNextPath`). The value is resolved the way a browser would, so `//evil.com`, `/\evil.com` and `/<tab>/evil.com` all fall back to `/dashboard`.
 - **Stripe webhooks** are verified with `STRIPE_WEBHOOK_SECRET` before anything happens. Without the secret the endpoint answers 501.
 - **Checkout return** only trusts a Checkout Session whose `client_reference_id` matches the signed-in user, so one user can't attach another's session.
 - **No double subscriptions:** a paying user who picks another plan is sent to the customer portal, not a second checkout.
@@ -91,18 +101,19 @@ There are no tables. The data lives in two places:
 | Demo sign-in | A fresh demo user per visitor | **One shared demo account:** visitors' test checkouts would overwrite each other. |
 | Auth redirect | `proxy.ts` for a fast redirect, `requireUser()` for the real check | **Only the proxy:** it can't safely decrypt sessions on every request, and a matcher mistake would expose a page. |
 | Rendering | Partial Prerendering with Cache Components | **Fully dynamic dashboard pages:** slower first paint for no gain, since the shell is the same for everyone. |
+| Landing page animation | One canvas and CSS keyframes | **An animation library:** more JavaScript for effects the browser already does. **1,440 DOM elements:** slower to lay out and update than one canvas. |
 | Hosting | Vercel Hobby (free, no card) | **Paid hosting:** the brief was zero spending. Vercel Hobby is for non-commercial use, which fits a portfolio demo but not a real paid product. |
 | Tests | Vitest and React Testing Library for logic and components, Playwright with axe for flows and accessibility | **Testing against live Stripe in CI:** needs keys in CI and is slow. The billing logic that matters (lookup keys, picking the live subscription, webhook verification) is unit-tested, with webhook signatures made from a test secret and no calls to Stripe. |
 
 ## Testing strategy
 
-- **Unit and component tests** (`tests/unit/`): plan maths and lookup keys, `toBillingState()` across subscription statuses, the webhook route (missing and forged signatures, cache expiry on a signed event), safe redirects, and the pricing table (monthly/yearly toggle, keyboard use, portal instead of a second checkout, disabled when billing is off).
-- **End-to-end tests** (`tests/e2e/`): Playwright on desktop and mobile, covering the marketing pages, SEO basics, robots and sitemap, the skip link, the sign-in redirect, demo sign-in and sign-out, the Free plan on the billing page, and forged `?next=` values. axe checks run in light and dark mode.
+- **Unit and component tests** (`tests/unit/`): plan maths and lookup keys, `toBillingState()` across subscription statuses, the webhook route (missing and forged signatures, cache expiry on a signed event), safe redirects, sample data that adds up, and the pricing table (monthly/yearly toggle, keyboard use, portal instead of a second checkout, disabled when billing is off).
+- **End-to-end tests** (`tests/e2e/`): Playwright on desktop and mobile, covering the marketing pages, SEO basics, robots and sitemap, the skip link, the sign-in redirect, demo sign-in and sign-out, the Free plan on the billing page, the 404 page, the yearly choice surviving sign-in, the portfolio notice, and forged `?next=` values. Tests run with reduced motion, so axe never measures a half-faded colour. axe checks run in light and dark mode.
 - **CI** (GitHub Actions) runs lint, typecheck and unit tests, then builds the app and runs the end-to-end tests, on every push and pull request.
 
 ## Known limits
 
-- **Billing is switched off on the live demo** until Stripe test keys and the webhook secret are added in Vercel. Until then the billing page shows "not configured" and no checkout can start.
+- **Billing is switched off on the live demo** until Stripe test keys and the webhook secret are added in Vercel. Until then the billing page says upgrades are off and no checkout can start.
 - **GitHub sign-in is off on the live demo** until an OAuth app is configured. The demo account works.
 - **Monitor data is sample data.** Lumen is a SaaS starter, not a working uptime monitor.
 - **Demo accounts don't persist.** Signing out loses the demo user and its Stripe customer, which stays in Stripe test mode.

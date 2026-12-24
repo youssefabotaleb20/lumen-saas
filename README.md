@@ -2,11 +2,11 @@
 
 A subscription SaaS app built with the Next.js App Router, TypeScript and Stripe. It covers the parts every SaaS needs and most tutorials skip: sign-in, plan-gated features, Stripe Checkout, the customer portal, signed webhooks, SEO, accessibility and tests.
 
-The demo product, **Lumen**, is a made-up uptime monitoring service. Sign-in and billing work for real. Monitor data is sample data, and Stripe runs in **test mode**, so no card is ever charged.
+The demo product, **Lumen**, is a made-up uptime monitoring service. Sign-in and billing work for real. Monitor data is sample data, and Stripe runs in **test mode**, so no card is ever charged. Visitors see a notice that this is a portfolio project, once per visit and in the footer of every page.
 
 **Live demo:** [lumen-saas-kohl.vercel.app](https://lumen-saas-kohl.vercel.app) · Built by [Youssef Abotaleb](https://youssefabotaleb20.github.io/Portfolio/)
 
-> On the live demo, Stripe and GitHub sign-in aren't configured yet, so use the demo account. The billing page shows "not configured" until Stripe test keys are added.
+> On the live demo, Stripe and GitHub sign-in aren't configured yet, so use the demo account. The billing page says upgrades are off until Stripe test keys are added.
 
 ![Lumen landing page](docs/home.png)
 
@@ -20,6 +20,7 @@ The demo product, **Lumen**, is a made-up uptime monitoring service. Sign-in and
 - **Plans and gating:** Free, Pro and Team with monthly or yearly billing. Limits and Pro-only features come from one typed plan config.
 - **Stripe Checkout** for upgrades and the **Stripe customer portal** to switch plans, change cards or cancel.
 - **Signed webhooks** keep the dashboard in sync when a subscription changes in Stripe.
+- **A landing page that shows the product:** one sample day of checks drawn as 1,440 lamps, one per minute, that plays through an outage. The pricing table draws each plan's checks per hour the same way.
 - **SEO:** per-page metadata, canonical URLs, a generated Open Graph image, JSON-LD (`SoftwareApplication` and `FAQPage`), sitemap and robots.
 - **Accessibility:** skip link, landmarks, keyboard-operable plan toggle, visible focus rings, reduced-motion support, and axe checks in CI on every page in light and dark mode.
 - **Performance:** Partial Prerendering. Marketing pages are fully static. Dashboard pages send a static shell instantly and stream the signed-in parts.
@@ -66,7 +67,7 @@ src/
     api/stripe/           webhook and checkout return
     opengraph-image.tsx   generated social image
     sitemap.ts, robots.ts, manifest.ts
-  components/             UI, pricing table, dashboard pieces
+  components/             UI, lamp board, feature demos, pricing table, portfolio notice
   lib/                    plans, billing, session, auth, Stripe client
   proxy.ts                optimistic auth redirect for /dashboard
 scripts/stripe-setup.mjs  creates products, prices and the portal config

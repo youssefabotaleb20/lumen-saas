@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { expectNoA11yViolations, expectNoHorizontalScroll } from "./a11y";
 
 test.describe("marketing pages", () => {
@@ -40,6 +40,14 @@ test.describe("marketing pages", () => {
     await expect(skip).toBeFocused();
     await skip.press("Enter");
     await expect(page).toHaveURL(/#main$/);
+  });
+
+  test("unknown pages get a 404 with a way back", async ({ page }) => {
+    const response = await page.goto("/no-such-page");
+    expect(response?.status()).toBe(404);
+    await expectNoA11yViolations(page);
+    await page.getByRole("link", { name: "Go to the home page" }).click();
+    await expect(page).toHaveURL("/");
   });
 
   test("robots and sitemap are served", async ({ request }) => {

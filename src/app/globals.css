@@ -1,42 +1,52 @@
 @import "tailwindcss";
 
+/* A site that is up is a light that is on: lamp yellow means up, coral means down. */
 :root {
-  --bg: #fbfaf7;
+  --bg: #f1f5f2;
   --surface: #ffffff;
-  --surface-2: #f3f1ec;
-  --border: #e4e0d8;
-  --text: #1a1814;
-  --muted: #5f5a50;
-  --accent: #b45309;
-  --accent-strong: #92400e;
-  --accent-soft: #fef3c7;
+  --surface-2: #e3ebe6;
+  --border: #c5d3cb;
+  --text: #0e2f2a;
+  --muted: #47605a;
+  --accent: #0f4a40;
+  --accent-strong: #0a332c;
+  --accent-soft: #ffeeb0;
   --on-accent: #ffffff;
-  --ok: #15803d;
-  --ok-soft: #dcfce7;
-  --warn: #b45309;
-  --danger: #b91c1c;
-  --danger-soft: #fee2e2;
-  --ring: #2563eb;
+  --hero: #ffd23f;
+  --hero-text: #0e2f2a;
+  --night: #0d332d;
+  --night-2: #1b4a42;
+  --night-text: #eaf3ee;
+  --night-muted: #a9c4ba;
+  --lamp: #ffd23f;
+  --on-lamp: #0e2f2a;
+  --outage: #ff6f5b;
+  --day-up: #0f4a40;
+  --danger: #a8231b;
+  --danger-soft: #fbe3df;
+  --ring: #1d4ed8;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #12110f;
-    --surface: #1b1a17;
-    --surface-2: #24221e;
-    --border: #36332d;
-    --text: #f2efe9;
-    --muted: #b0a99c;
-    --accent: #f59e0b;
-    --accent-strong: #fbbf24;
-    --accent-soft: #3a2a0c;
-    --on-accent: #1a1814;
-    --ok: #4ade80;
-    --ok-soft: #0f2a18;
-    --warn: #fbbf24;
-    --danger: #f87171;
-    --danger-soft: #3a1414;
-    --ring: #93c5fd;
+    --bg: #0a2320;
+    --surface: #10312b;
+    --surface-2: #194239;
+    --border: #2b574d;
+    --text: #eaf3ee;
+    --muted: #a9c4ba;
+    --accent: #ffd23f;
+    --accent-strong: #ffe07a;
+    --accent-soft: #4a4314;
+    --on-accent: #0e2f2a;
+    --hero: #0d332d;
+    --hero-text: #ffe487;
+    --night: #061916;
+    --night-2: #17392f;
+    --day-up: #ffd23f;
+    --danger: #ff9d8f;
+    --danger-soft: #4a1f1a;
+    --ring: #9cc9ff;
   }
 }
 
@@ -51,39 +61,175 @@
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
-  --color-ok: var(--ok);
-  --color-ok-soft: var(--ok-soft);
-  --color-warn: var(--warn);
+  --color-hero: var(--hero);
+  --color-hero-text: var(--hero-text);
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --color-night-text: var(--night-text);
+  --color-night-muted: var(--night-muted);
+  --color-lamp: var(--lamp);
+  --color-on-lamp: var(--on-lamp);
+  --color-outage: var(--outage);
+  --color-day-up: var(--day-up);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-ring: var(--ring);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 html {
   background: var(--bg);
   color: var(--text);
   color-scheme: light dark;
+  interpolate-size: allow-keywords;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+h1,
+h2 {
+  font-family: var(--font-heading), var(--font-body), sans-serif;
+  text-wrap: balance;
 }
 
 :focus-visible {
   outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline-offset: 3px;
+}
+
+/* FAQ answers open and close instead of jumping. */
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 0.28s var(--ease-out-soft),
+    content-visibility 0.28s allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+}
+
+/* Portfolio notice */
+.modal {
+  animation: modal-in 0.32s var(--ease-out-soft);
+}
+.modal:focus-visible {
+  outline: none;
+}
+.modal::backdrop {
+  background: rgb(6 25 22 / 0.6);
+  animation: fade-in 0.25s ease-out;
+}
+.modal[data-closing] {
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 0.17s ease-in,
+    transform 0.17s ease-in;
+}
+.modal[data-closing]::backdrop {
+  opacity: 0;
+  transition: opacity 0.17s ease-in;
+}
+
+/*
+ * Feature demos. <InView> sets data-inview to "wait" while a demo is off screen
+ * and "play" once it's visible. Without JavaScript neither is set and the
+ * finished state shows.
+ */
+[data-inview="wait"] :is(.play-pop, .play-draw, .play-lamp) {
+  opacity: 0;
+}
+[data-inview="play"] .play-pop {
+  animation: pop-in 0.45s var(--ease-out-soft) both;
+  animation-delay: var(--delay, 0s);
+}
+[data-inview="play"] .play-lamp {
+  animation: lamp-on 0.4s ease-out both;
+  animation-delay: var(--delay, 0s);
+}
+[data-inview="play"] .play-draw {
+  animation: draw-line 1.4s ease-in-out both;
+}
+.play-draw {
+  stroke-dasharray: 1;
+}
+
+/* Runs on load, for the dashboard and for prices that just changed. */
+.lamp-in {
+  animation: lamp-on 0.4s ease-out both;
+  animation-delay: var(--delay, 0s);
+}
+.price-in {
+  display: inline-block;
+  animation: price-in 0.3s var(--ease-out-soft);
+}
+.bar-in {
+  transform-origin: bottom;
+  animation: bar-in 0.5s var(--ease-out-soft) both;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+@keyframes lamp-on {
+  from {
+    opacity: 0.12;
+  }
+  45% {
+    opacity: 1;
+    filter: brightness(1.5);
+  }
+}
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes price-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+}
+@keyframes bar-in {
+  from {
+    transform: scaleY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop,
+  details::details-content {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

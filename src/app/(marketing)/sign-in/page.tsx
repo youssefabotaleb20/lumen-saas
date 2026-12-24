@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signInAsDemo } from "@/app/actions/auth";
 import { SubmitButton } from "@/components/submit-button";
-import { buttonClass, Card } from "@/components/ui";
+import { buttonClass } from "@/components/ui";
+import { getOptionalUser } from "@/lib/auth";
 import { features } from "@/lib/env";
 import { safeNextPath } from "@/lib/safe-redirect";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in to Lumen with GitHub, or try the demo account.",
+  description: "Sign in to Lumen, or look around with a demo account.",
   alternates: { canonical: "/sign-in" },
   robots: { index: false, follow: true },
 };
@@ -17,22 +19,30 @@ const ERRORS: Record<string, string> = {
   "github-disabled": "GitHub sign-in is not set up on this deployment. Use the demo account instead.",
   "oauth-state": "That sign-in link expired or was already used. Please try again.",
   "oauth-token": "GitHub did not accept the sign-in. Please try again.",
-  "oauth-profile": "We could not read your GitHub profile. Please try again.",
+  "oauth-profile": "Lumen could not read your GitHub profile. Please try again.",
 };
 
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
-    <div className="mx-auto flex max-w-md flex-col px-4 py-16 sm:py-24">
-      <h1 className="text-center text-3xl font-semibold tracking-tight">Sign in to Lumen</h1>
-      <p className="mt-3 text-center text-muted">Use GitHub, or look around with a demo account.</p>
-      <Card className="mt-8">
+    <div className="flex-1 bg-hero text-hero-text">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-24 md:grid-cols-2">
+        <div>
+          <h1 className="text-5xl font-extrabold tracking-tight sm:text-7xl">Sign in to Lumen</h1>
+          <p className="mt-5 max-w-sm text-lg">
+            {features.github
+              ? "Use GitHub, or look around with a demo account."
+              : "The demo account needs no email or password."}
+          </p>
+        </div>
+        <div className="rounded-3xl bg-surface p-6 text-text sm:p-10">
         <Suspense fallback={<SignInOptions next="/dashboard" />}>
           <SignInWithParams searchParams={searchParams} />
         </Suspense>
-      </Card>
-      <p className="mt-6 text-center text-sm text-muted">
-        Demo accounts are temporary. Anything you do in Stripe uses test mode.
-      </p>
+          <p className="mt-6 text-sm leading-relaxed text-muted">
+            Each visitor gets their own demo account. It&apos;s gone when you sign out, and no card is ever charged.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -40,14 +50,17 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 async function SignInWithParams({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
   const params = await searchParams;
   const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
-  return <SignInOptions next={safeNextPath(params.next)} error={error} />;
+  const next = safeNextPath(params.next);
+  // Already signed in: carry on, instead of swapping the session for a new demo account.
+  if (!error && (await getOptionalUser())) redirect(next);
+  return <SignInOptions next={next} error={error} />;
 }
 
 function SignInOptions({ next, error }: { next: string; error?: string }) {
   return (
     <div className="flex flex-col gap-3">
       {error ? (
-        <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
+        <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
           {error}
         </p>
       ) : null}

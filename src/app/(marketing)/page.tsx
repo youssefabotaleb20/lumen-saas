@@ -1,28 +1,10 @@
 import { PricingTable } from "@/components/pricing-table";
-import { StatusPreview } from "@/components/status-preview";
+import { LampBoard } from "@/components/lamp-board";
+import { FeatureDemos } from "@/components/feature-demos";
 import { Faq, FAQ_ITEMS } from "@/components/faq";
 import { ButtonLink } from "@/components/ui";
 import { PLANS } from "@/lib/plans";
 import { site } from "@/lib/site";
-
-const FEATURES = [
-  {
-    title: "Checks every minute",
-    body: "HTTP, keyword and SSL checks from several regions, so a blip in one place does not wake you up.",
-  },
-  {
-    title: "Alerts that reach you",
-    body: "Email, Slack and webhooks the moment a check fails twice in a row, and again when it recovers.",
-  },
-  {
-    title: "Status pages",
-    body: "A public page on your own domain that tells users what is going on before they open a ticket.",
-  },
-  {
-    title: "Response-time insights",
-    body: "See which endpoints got slower this week and when it started, without setting up a metrics stack.",
-  },
-];
 
 function JsonLd() {
   const data = [
@@ -63,55 +45,60 @@ export default function HomePage() {
   return (
     <>
       <JsonLd />
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wider text-accent">Uptime monitoring</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+      <section className="relative bg-hero text-hero-text">
+        <div className="mx-auto max-w-6xl px-4 pb-10 pt-8 sm:px-6 sm:pt-14">
+          <h1 className="max-w-4xl text-5xl font-extrabold leading-[0.98] tracking-tight sm:text-7xl lg:text-[5.25rem]">
             Know your site is down before your users do.
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
-            Lumen checks your sites and APIs around the clock, alerts you the moment something
-            breaks, and keeps your users informed with a status page.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/sign-in">Try the live demo</ButtonLink>
-            <ButtonLink href="/pricing" variant="secondary">
-              See pricing
-            </ButtonLink>
+          <div className="mt-7 flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-12">
+            <p className="max-w-lg text-lg leading-relaxed">
+              Lumen checks your sites and APIs day and night. When one stops answering, you get an alert and your users
+              get a status page.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <ButtonLink href="/sign-in">Try the demo account</ButtonLink>
+              <ButtonLink href="/pricing" variant="outline">
+                See pricing
+              </ButtonLink>
+            </div>
           </div>
-          <p className="mt-4 text-sm text-muted">No card needed. Payments run in Stripe test mode.</p>
         </div>
-        <StatusPreview />
+        {/* The board straddles the edge between the hero and the page. */}
+        <div className="bg-[linear-gradient(var(--hero)_50%,var(--bg)_50%)]">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <LampBoard />
+          </div>
+        </div>
       </section>
 
-      <section id="features" aria-labelledby="features-title" className="border-y border-border bg-surface-2/50">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <h2 id="features-title" className="text-3xl font-semibold tracking-tight">
-            Everything you need to sleep through the night
+      <section
+        id="features"
+        aria-labelledby="features-title"
+        className="mx-auto w-full max-w-6xl scroll-mt-16 px-4 pb-24 pt-20 sm:px-6 sm:pt-28"
+      >
+        <h2 id="features-title" className="mb-10 max-w-2xl text-4xl font-bold sm:text-5xl">
+          What Lumen does when a light goes out
+        </h2>
+        <FeatureDemos />
+      </section>
+
+      <section aria-labelledby="pricing-title" className="bg-surface-2">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+          <h2 id="pricing-title" className="text-4xl font-bold sm:text-5xl">
+            Pay for how often we look
           </h2>
-          <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map((f) => (
-              <li key={f.title} className="rounded-2xl border border-border bg-surface p-6">
-                <h3 className="font-semibold">{f.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{f.body}</p>
-              </li>
-            ))}
-          </ul>
+          <p className="mb-8 mt-3 max-w-xl text-lg text-muted">
+            Each lamp below is one check in an hour. More checks means you hear about an outage sooner.
+          </p>
+          <PricingTable mode="marketing" />
         </div>
       </section>
 
-      <section aria-labelledby="pricing-title" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <div className="mb-10 text-center">
-          <h2 id="pricing-title" className="text-3xl font-semibold tracking-tight">
-            Simple pricing that grows with you
-          </h2>
-          <p className="mt-3 text-muted">Start free. Upgrade when you need faster checks and status pages.</p>
-        </div>
-        <PricingTable mode="marketing" />
-      </section>
-
-      <section aria-labelledby="faq-title" className="mx-auto max-w-3xl px-4 pb-24 sm:px-6">
-        <h2 id="faq-title" className="mb-8 text-center text-3xl font-semibold tracking-tight">
+      <section
+        aria-labelledby="faq-title"
+        className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1fr_2fr]"
+      >
+        <h2 id="faq-title" className="text-4xl font-bold">
           Questions
         </h2>
         <Faq />

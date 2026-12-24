@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import {
   PLANS,
+  formatCheckInterval,
   formatPrice,
   monthlyEquivalent,
   yearlySavingsPercent,
@@ -12,6 +13,8 @@ import {
 import { Badge, ButtonLink, buttonClass } from "./ui";
 import { SubmitButton } from "./submit-button";
 
+const MAX_CHECKS_PER_HOUR = Math.max(...PLANS.map((plan) => 3600 / plan.limits.checkIntervalSeconds));
+
 type Props = {
   /** "marketing" links to sign-in; "billing" posts to Stripe Checkout. */
   mode: "marketing" | "billing";
@@ -19,6 +22,7 @@ type Props = {
   checkoutAction?: (formData: FormData) => Promise<void>;
   billingEnabled?: boolean;
   headingLevel?: "h2" | "h3";
+  defaultInterval?: BillingInterval;
 };
 
 export function PricingTable({
@@ -27,21 +31,28 @@ export function PricingTable({
   checkoutAction,
   billingEnabled = true,
   headingLevel = "h3",
+  defaultInterval = "month",
 }: Props) {
-  const [interval, setInterval] = useState<BillingInterval>("month");
+  const [interval, setInterval] = useState<BillingInterval>(defaultInterval);
   const groupId = useId();
   const Heading = headingLevel;
   const maxSavings = Math.max(...PLANS.map(yearlySavingsPercent));
 
   return (
     <div>
-      <fieldset className="mx-auto mb-8 flex w-fit rounded-full border border-border bg-surface p-1">
+      <fieldset className="relative mb-8 grid w-fit grid-cols-2 rounded-full bg-surface p-1">
         <legend className="sr-only">Billing period</legend>
+        <span
+          aria-hidden="true"
+          className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-accent transition-transform duration-300 ease-out-soft ${
+            interval === "year" ? "translate-x-full" : ""
+          }`}
+        />
         {(["month", "year"] as const).map((value) => (
           <label
             key={value}
-            className={`relative cursor-pointer rounded-full px-4 py-2 text-sm font-medium has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring ${
-              interval === value ? "bg-text text-bg" : "text-muted hover:text-text"
+            className={`relative flex min-h-11 cursor-pointer items-center justify-center rounded-full px-5 text-sm font-semibold transition-colors duration-300 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring ${
+              interval === value ? "text-on-accent" : "text-text"
             }`}
           >
             <input
@@ -52,51 +63,47 @@ export function PricingTable({
               onChange={() => setInterval(value)}
               className="sr-only"
             />
-            {value === "month" ? "Monthly" : `Yearly (save ${maxSavings}%)`}
+            {value === "month" ? "Monthly" : `Yearly, save ${maxSavings}%`}
           </label>
         ))}
       </fieldset>
 
-      <ul className="grid gap-6 md:grid-cols-3" aria-label="Plans">
+      <ul className="grid overflow-hidden rounded-3xl bg-surface md:grid-cols-3" aria-label="Plans">
         {PLANS.map((plan) => {
           const isCurrent = mode === "billing" && plan.id === currentPlan;
           const price = monthlyEquivalent(plan, interval);
+          const night = Boolean(plan.highlighted);
+          const quiet = night ? "text-night-muted" : "text-muted";
           return (
-            <li
-              key={plan.id}
-              className={`flex flex-col rounded-2xl border bg-surface p-6 ${
-                plan.highlighted ? "border-accent shadow-[0_0_0_1px_var(--accent)]" : "border-border"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <Heading className="text-lg font-semibold">{plan.name}</Heading>
-                {isCurrent ? <Badge tone="ok">Current plan</Badge> : plan.highlighted ? <Badge tone="accent">Most popular</Badge> : null}
+            <li key={plan.id} className={`flex flex-col p-6 sm:p-8 ${night ? "bg-night text-night-text" : ""}`}>
+              <div className="flex min-h-7 items-center justify-between gap-2">
+                <Heading className="font-display text-2xl font-bold">{plan.name}</Heading>
+                {isCurrent ? <Badge tone="accent">Current plan</Badge> : null}
               </div>
-              <p className="mt-1 text-sm text-muted">{plan.tagline}</p>
-              <p className="mt-6 flex items-baseline gap-1">
-                <span className="text-4xl font-semibold tracking-tight" data-testid={`price-${plan.id}`}>
-                  {formatPrice(price)}
+              <p className={`mt-1 text-sm ${quiet}`}>{plan.tagline}</p>
+              <CheckLamps perHour={3600 / plan.limits.checkIntervalSeconds} night={night} />
+              <p className="mt-3 text-sm">Checked every {formatCheckInterval(plan.limits.checkIntervalSeconds)}</p>
+              <p className="mt-6 flex items-baseline gap-1.5 overflow-hidden">
+                <span className="font-display text-5xl font-extrabold tabular-nums" data-testid={`price-${plan.id}`}>
+                  <span key={price} className="price-in">
+                    {formatPrice(price)}
+                  </span>
                 </span>
-                <span className="text-sm text-muted">/ month</span>
+                <span className={`text-sm ${quiet}`}>a month</span>
               </p>
-              <p className="mt-1 h-5 text-xs text-muted">
-                {plan.price.month > 0 && interval === "year"
-                  ? `${formatPrice(plan.price.year)} billed yearly`
-                  : plan.price.month > 0
-                    ? "Billed monthly"
-                    : "Free forever"}
+              <p className={`mt-1 h-5 text-sm ${quiet}`}>
+                {plan.price.month === 0
+                  ? "No card needed"
+                  : interval === "year"
+                    ? `${formatPrice(plan.price.year)} billed yearly`
+                    : "Billed monthly"}
               </p>
-              <ul className="mt-6 flex-1 space-y-2 text-sm">
+              <ul className="mt-6 flex-1 space-y-2">
                 {plan.features.map((feature) => (
-                  <li key={feature} className="flex gap-2">
-                    <svg aria-hidden="true" viewBox="0 0 20 20" className="mt-0.5 size-4 shrink-0 text-ok">
-                      <path fill="currentColor" d="M7.6 13.6 4 10l1.4-1.4 2.2 2.2 7-7L16 5.2z" />
-                    </svg>
-                    {feature}
-                  </li>
+                  <li key={feature}>{feature}</li>
                 ))}
               </ul>
-              <div className="mt-8">
+              <div className="mt-8 flex min-h-11 items-center">
                 <PlanAction
                   mode={mode}
                   planId={plan.id}
@@ -105,13 +112,29 @@ export function PricingTable({
                   currentPlan={currentPlan}
                   checkoutAction={checkoutAction}
                   billingEnabled={billingEnabled}
-                  highlighted={Boolean(plan.highlighted)}
+                  highlighted={night}
                 />
               </div>
             </li>
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/** One lamp for every check in an hour: 12 on Free, 60 on Pro, 120 on Team. */
+function CheckLamps({ perHour, night }: { perHour: number; night: boolean }) {
+  return (
+    <div role="img" aria-label={`${perHour} checks an hour`} className="mt-6 grid grid-cols-20 gap-1.5">
+      {Array.from({ length: MAX_CHECKS_PER_HOUR }, (_, i) => (
+        <span
+          key={i}
+          className={`aspect-square rounded-full ${
+            i < perHour ? (night ? "bg-lamp" : "bg-day-up") : night ? "bg-night-2" : "bg-surface-2"
+          }`}
+        />
+      ))}
     </div>
   );
 }
@@ -135,29 +158,30 @@ function PlanAction({
   billingEnabled: boolean;
   highlighted: boolean;
 }) {
-  const variant = highlighted ? "primary" : "secondary";
+  const variant = highlighted ? "lamp" : "outline";
   if (mode === "marketing") {
+    const billingHref = interval === "year" ? "/dashboard/billing?interval=year" : "/dashboard/billing";
     return (
-      <ButtonLink href={planId === "free" ? "/sign-in" : "/dashboard/billing"} variant={variant} className="w-full">
+      <ButtonLink href={planId === "free" ? "/sign-in" : billingHref} variant={variant} className="w-full">
         {planId === "free" ? "Start for free" : `Choose ${planName}`}
       </ButtonLink>
     );
   }
   if (planId === currentPlan) {
     return (
-      <button type="button" disabled className={buttonClass("secondary", "w-full")}>
+      <button type="button" disabled className={buttonClass("outline", "w-full")}>
         Your current plan
       </button>
     );
   }
   if (planId === "free") {
-    return <p className="text-center text-sm text-muted">Cancel any time from Manage billing.</p>;
+    return <p className="text-sm">Cancel any time from Manage billing.</p>;
   }
   if (currentPlan !== "free") {
-    return <p className="text-center text-sm text-muted">Switch plans from Manage billing.</p>;
+    return <p className="text-sm">Switch plans from Manage billing.</p>;
   }
   return (
-    <form action={checkoutAction}>
+    <form action={checkoutAction} className="w-full">
       <input type="hidden" name="plan" value={planId} />
       <input type="hidden" name="interval" value={interval} />
       <SubmitButton

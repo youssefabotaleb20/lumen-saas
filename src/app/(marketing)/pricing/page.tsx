@@ -10,18 +10,25 @@ export const metadata: Metadata = {
 
 export default function PricingPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-      <div className="mb-10 text-center">
-        <h1 className="text-4xl font-semibold tracking-tight">Pricing</h1>
-        <p className="mx-auto mt-3 max-w-xl text-muted">
-          Every plan includes email alerts and SSL checks. Pay yearly and get two months free.
-        </p>
+    <>
+      <div className="bg-hero text-hero-text">
+        <div className="mx-auto max-w-6xl px-4 pb-14 pt-8 sm:px-6 sm:pt-14">
+          <h1 className="text-5xl font-extrabold tracking-tight sm:text-7xl">Pay for how often we look</h1>
+          <p className="mt-5 max-w-xl text-lg">
+            Each lamp is one check in an hour. Every plan includes email alerts, and paying yearly gives you two months
+            free.
+          </p>
+        </div>
       </div>
-      <PricingTable mode="marketing" headingLevel="h2" />
-      <div className="mx-auto mt-20 max-w-3xl">
-        <h2 className="mb-8 text-center text-2xl font-semibold tracking-tight">Billing questions</h2>
-        <Faq />
+      <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
+        <PricingTable mode="marketing" headingLevel="h2" />
+        <section aria-labelledby="faq-title" className="grid gap-8 pb-12 pt-24 lg:grid-cols-[1fr_2fr]">
+          <h2 id="faq-title" className="text-4xl font-bold">
+            Questions
+          </h2>
+          <Faq />
+        </section>
       </div>
-    </div>
+    </>
   );
 }
