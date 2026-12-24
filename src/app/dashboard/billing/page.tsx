@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { startCheckout, openBillingPortal } from "@/app/actions/billing";
+import { startCheckout, openBillingPortal, previewPlan } from "@/app/actions/billing";
 import { requireUser } from "@/lib/auth";
 import { findCustomerId, getBillingState } from "@/lib/billing";
 import { features } from "@/lib/env";
@@ -69,7 +69,8 @@ async function Billing({ searchParams }: Pick<PageProps<"/dashboard/billing">, "
       ) : null}
       {!features.billing ? (
         <p role="status" className="rounded-2xl bg-accent-soft px-5 py-4">
-          Upgrades are off because this demo isn&apos;t connected to Stripe. You can still compare the plans.
+          Upgrades are off because this demo isn&apos;t connected to Stripe. Preview a plan to see its dashboard instead. Nothing
+          is bought.
         </p>
       ) : null}
 
@@ -93,7 +94,7 @@ async function Billing({ searchParams }: Pick<PageProps<"/dashboard/billing">, "
                 {billing.status === "canceling" ? `Access ends on ${periodEnd}.` : `Renews on ${periodEnd}.`}
               </p>
             ) : (
-              <p className="mt-1 text-sm text-muted">No card on file, nothing to pay.</p>
+              <p className="mt-1 text-sm text-muted">{billing.plan === "free" ? "No card on file, nothing to pay." : "You're previewing this plan. Nothing was bought."}</p>
             )}
           </div>
           {customerId && features.billing ? (
@@ -114,7 +115,7 @@ async function Billing({ searchParams }: Pick<PageProps<"/dashboard/billing">, "
           mode="billing"
           currentPlan={billing.plan}
           checkoutAction={startCheckout}
-          billingEnabled={features.billing}
+          previewAction={features.billing ? undefined : previewPlan}
           defaultInterval={params.interval === "year" ? "year" : "month"}
         />
       </section>

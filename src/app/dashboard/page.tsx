@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { getBillingState } from "@/lib/billing";
+import { features } from "@/lib/env";
 import { formatCheckInterval, getPlan, planIncludes } from "@/lib/plans";
 import { SAMPLE_MONITORS } from "@/lib/sample-data";
 import { DayStrip } from "@/components/day-strip";
@@ -27,6 +28,7 @@ async function Overview() {
   const hidden = SAMPLE_MONITORS.length - visible.length;
   const down = visible.filter((m) => m.status === "down");
   const hasInsights = planIncludes(billing.plan, "pro");
+  const previewing = !features.billing && billing.plan !== "free";
   const used = visible.length;
   const usedPct = Math.min(100, Math.round((used / plan.limits.monitors) * 100));
 
@@ -46,13 +48,14 @@ async function Overview() {
           <dt className="text-sm text-muted">Plan</dt>
           <dd className="mt-1 flex flex-wrap items-center gap-x-3 font-display text-2xl font-bold">
             <span data-testid="current-plan">{plan.name}</span>
+            {previewing ? <Badge tone="accent">Preview</Badge> : null}
             {billing.status === "canceling" ? <Badge tone="danger">Canceling</Badge> : null}
             {billing.status === "past_due" ? <Badge tone="danger">Payment due</Badge> : null}
             <Link
               href="/dashboard/billing"
               className="py-1 font-sans text-sm font-semibold underline underline-offset-4"
             >
-              {billing.plan === "free" ? "Compare plans" : "Manage billing"}
+              {billing.plan === "free" ? "Compare plans" : previewing ? "Switch plan" : "Manage billing"}
             </Link>
           </dd>
         </div>
@@ -131,7 +134,7 @@ async function Overview() {
               one gets slower.
             </p>
             <ButtonLink href="/dashboard/billing" variant="lamp" className="shrink-0">
-              See what Pro includes
+              {features.billing ? "See what Pro includes" : "Preview Pro"}
             </ButtonLink>
           </div>
         )}

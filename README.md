@@ -6,7 +6,7 @@ The demo product, **Lumen**, is a made-up uptime monitoring service. Sign-in and
 
 **Live demo:** [lumen-saas-kohl.vercel.app](https://lumen-saas-kohl.vercel.app) · Built by [Youssef Abotaleb](https://youssefabotaleb20.github.io/Portfolio/)
 
-> On the live demo, Stripe and GitHub sign-in aren't configured yet, so use the demo account. The billing page says upgrades are off until Stripe test keys are added.
+> On the live demo, Stripe and GitHub sign-in aren't configured yet, so use the demo account. Until Stripe test keys are added, the billing page offers a plan preview instead of upgrades: it switches the dashboard to Pro or Team without buying anything.
 
 ![Lumen landing page](docs/home.png)
 
@@ -18,6 +18,7 @@ The demo product, **Lumen**, is a made-up uptime monitoring service. Sign-in and
 
 - **Sign-in** with GitHub OAuth, or a one-click demo account. Each demo visitor gets a fresh account, so test checkouts never collide.
 - **Plans and gating:** Free, Pro and Team with monthly or yearly billing. Limits and Pro-only features come from one typed plan config.
+- **Plan preview** when Stripe isn't configured, so the paid dashboard can still be seen.
 - **Stripe Checkout** for upgrades and the **Stripe customer portal** to switch plans, change cards or cancel.
 - **Signed webhooks** keep the dashboard in sync when a subscription changes in Stripe.
 - **A landing page that shows the product:** one sample day of checks drawn as 1,440 lamps, one per minute, that plays through an outage. The pricing table draws each plan's checks per hour the same way.

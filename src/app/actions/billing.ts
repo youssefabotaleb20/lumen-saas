@@ -5,7 +5,21 @@ import { getStripe } from "@/lib/stripe";
 import { getSession } from "@/lib/session";
 import { getOrigin } from "@/lib/origin";
 import { findCustomerId, getBillingState } from "@/lib/billing";
-import { isBillingInterval, isPaidPlanId, lookupKeyFor } from "@/lib/plans";
+import { features } from "@/lib/env";
+import { isBillingInterval, isPaidPlanId, isPlanId, lookupKeyFor } from "@/lib/plans";
+
+/** Shows the dashboard as another plan. Refused once billing is on, so it can never stand in for paying. */
+export async function previewPlan(formData: FormData) {
+  if (features.billing) redirect("/dashboard/billing");
+  const plan = formData.get("plan");
+  if (!isPlanId(plan)) redirect("/dashboard/billing?error=invalid-plan");
+
+  const session = await getSession();
+  if (!session.user) redirect("/sign-in?next=/dashboard/billing");
+  session.previewPlan = plan;
+  await session.save();
+  redirect("/dashboard");
+}
 
 export async function startCheckout(formData: FormData) {
   const plan = formData.get("plan");

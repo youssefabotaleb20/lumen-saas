@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
+import type { PlanId } from "./plans";
 import { getIronSession, type SessionOptions } from "iron-session";
 
 export type SessionUser = {
@@ -13,6 +14,8 @@ export type SessionUser = {
 export type SessionData = {
   user?: SessionUser;
   stripeCustomerId?: string;
+  /** Plan being previewed. Only used while billing is switched off. */
+  previewPlan?: PlanId;
 };
 
 export const SESSION_COOKIE = "lumen_session";

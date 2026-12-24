@@ -10,6 +10,7 @@ export async function signInAsDemo(formData: FormData) {
   const session = await getSession();
   session.user = { id: `demo:${randomUUID()}`, name: "Demo user", provider: "demo" };
   session.stripeCustomerId = undefined;
+  session.previewPlan = undefined;
   await session.save();
   redirect(safeNextPath(formData.get("next")));
 }

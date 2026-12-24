@@ -9,7 +9,7 @@ export const FAQ_ITEMS = [
     q: "How do I try a paid plan?",
     a: features.billing
       ? "Sign in with the demo account, open Billing and pick a plan. On the Stripe page, use the test card 4242 4242 4242 4242 with any future date and any CVC."
-      : "Upgrades are switched off on this site because it isn't connected to Stripe. The checkout code is in the GitHub repository, and the README explains how to run it with Stripe test keys.",
+      : "Sign in with the demo account, open Billing and choose Preview Pro or Preview Team. The dashboard switches to that plan. Real upgrades are off because this site isn't connected to Stripe.",
   },
   {
     q: "Can I cancel or switch plans?",

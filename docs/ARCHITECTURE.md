@@ -72,7 +72,7 @@ There are no tables. The data lives in two places:
 
 | Data | Where | Shape |
 | --- | --- | --- |
-| Session | `lumen_session` cookie, encrypted, 7 days | `user { id, name, avatarUrl?, provider }`, `stripeCustomerId?` |
+| Session | `lumen_session` cookie, encrypted, 7 days | `user { id, name, avatarUrl?, provider }`, `stripeCustomerId?`, `previewPlan?` |
 | Customer | Stripe | `metadata.userId` links it to `github:<id>` or `demo:<uuid>` |
 | Subscription | Stripe | The price's `lookup_key` (`lumen_{pro,team}_{monthly,yearly}`) says the plan and interval |
 | Plans | `src/lib/plans.ts` | Names, prices, features and limits, typed, shared by the pricing page, the dashboard and gating |
@@ -87,6 +87,7 @@ There are no tables. The data lives in two places:
 - **Open redirects:** `?next=` only accepts same-site paths (`safeNextPath`). The value is resolved the way a browser would, so `//evil.com`, `/\evil.com` and `/<tab>/evil.com` all fall back to `/dashboard`.
 - **Stripe webhooks** are verified with `STRIPE_WEBHOOK_SECRET` before anything happens. Without the secret the endpoint answers 501.
 - **Checkout return** only trusts a Checkout Session whose `client_reference_id` matches the signed-in user, so one user can't attach another's session.
+- **The plan preview can't stand in for paying.** `previewPlan` is only read, and only accepted by its Server Action, while `STRIPE_SECRET_KEY` is unset. With Stripe on, the plan always comes from Stripe.
 - **No double subscriptions:** a paying user who picks another plan is sent to the customer portal, not a second checkout.
 - **Security headers** on every response: `nosniff`, `X-Frame-Options: DENY`, a strict referrer policy and a locked-down permissions policy. `X-Powered-By` is off.
 - **Secrets** live only in Vercel's environment settings. Stripe is in test mode, so no real card is ever charged.
@@ -98,6 +99,7 @@ There are no tables. The data lives in two places:
 | Where subscriptions live | Stripe is the source of truth, read through a per-customer cache that webhooks expire | **A database copy of each subscription:** another service to host, and a sync that can drift. For a starter, Stripe's API plus a cache is enough. |
 | Finding prices | Lookup keys (`lumen_pro_monthly`), created by `npm run stripe:setup` | **Price ids in env vars:** six variables to copy between test and live mode, and easy to get wrong. |
 | Sessions | Encrypted cookies (iron-session) | **NextAuth/Auth.js:** more than two sign-in methods need, and it wants a database adapter for anything beyond JWTs. **A session table:** no database to put it in. |
+| Showing paid plans without Stripe | A preview plan kept in the session cookie | **A fake checkout:** it would look like a payment that never happened. **Leaving upgrades disabled:** visitors could never see the gated features. |
 | Demo sign-in | A fresh demo user per visitor | **One shared demo account:** visitors' test checkouts would overwrite each other. |
 | Auth redirect | `proxy.ts` for a fast redirect, `requireUser()` for the real check | **Only the proxy:** it can't safely decrypt sessions on every request, and a matcher mistake would expose a page. |
 | Rendering | Partial Prerendering with Cache Components | **Fully dynamic dashboard pages:** slower first paint for no gain, since the shell is the same for everyone. |
@@ -107,13 +109,13 @@ There are no tables. The data lives in two places:
 
 ## Testing strategy
 
-- **Unit and component tests** (`tests/unit/`): plan maths and lookup keys, `toBillingState()` across subscription statuses, the webhook route (missing and forged signatures, cache expiry on a signed event), safe redirects, sample data that adds up, and the pricing table (monthly/yearly toggle, keyboard use, portal instead of a second checkout, disabled when billing is off).
-- **End-to-end tests** (`tests/e2e/`): Playwright on desktop and mobile, covering the marketing pages, SEO basics, robots and sitemap, the skip link, the sign-in redirect, demo sign-in and sign-out, the Free plan on the billing page, the 404 page, the yearly choice surviving sign-in, the portfolio notice, and forged `?next=` values. Tests run with reduced motion, so axe never measures a half-faded colour. axe checks run in light and dark mode.
+- **Unit and component tests** (`tests/unit/`): plan maths and lookup keys, `toBillingState()` across subscription statuses, the webhook route (missing and forged signatures, cache expiry on a signed event), safe redirects, sample data that adds up, and the pricing table (monthly/yearly toggle, keyboard use, portal instead of a second checkout, previews when billing is off).
+- **End-to-end tests** (`tests/e2e/`): Playwright on desktop and mobile, covering the marketing pages, SEO basics, robots and sitemap, the skip link, the sign-in redirect, demo sign-in and sign-out, the Free plan on the billing page, the plan preview, the 404 page, the yearly choice surviving sign-in, the portfolio notice, and forged `?next=` values. Tests run with reduced motion, so axe never measures a half-faded colour. axe checks run in light and dark mode.
 - **CI** (GitHub Actions) runs lint, typecheck and unit tests, then builds the app and runs the end-to-end tests, on every push and pull request.
 
 ## Known limits
 
-- **Billing is switched off on the live demo** until Stripe test keys and the webhook secret are added in Vercel. Until then the billing page says upgrades are off and no checkout can start.
+- **Billing is switched off on the live demo** until Stripe test keys and the webhook secret are added in Vercel. Until then the billing page offers the plan preview and no checkout can start.
 - **GitHub sign-in is off on the live demo** until an OAuth app is configured. The demo account works.
 - **Monitor data is sample data.** Lumen is a SaaS starter, not a working uptime monitor.
 - **Demo accounts don't persist.** Signing out loses the demo user and its Stripe customer, which stays in Stripe test mode.

@@ -35,7 +35,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
           </p>
         </div>
         <div className="rounded-3xl bg-surface p-6 text-text sm:p-10">
-        <Suspense fallback={<SignInOptions next="/dashboard" />}>
+        <Suspense fallback={<SignInPlaceholder />}>
           <SignInWithParams searchParams={searchParams} />
         </Suspense>
           <p className="mt-6 text-sm leading-relaxed text-muted">
@@ -43,6 +43,16 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
           </p>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Looks like the form but can't be clicked: until the URL is read, it would send people to the wrong page. */
+function SignInPlaceholder() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-3">
+      {features.github ? <span className={buttonClass("secondary", "w-full")}>Continue with GitHub</span> : null}
+      <span className={buttonClass("primary", "w-full")}>Continue with the demo account</span>
     </div>
   );
 }
